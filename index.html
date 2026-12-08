@@ -188,7 +188,7 @@
     var cl = document.documentElement.cloneNode(true);
     cl.querySelector('#carta').innerHTML = '';
     cl.querySelector('#datos').textContent = JSON.stringify(d).replace(/</g, '\\u003c');
-    var ex = cl.querySelector('#exportar'); ex.parentNode.removeChild(ex);
+    cl.querySelector('#exportar').style.display = 'none';
     var blob = new Blob(['<!DOCTYPE html>\n' + cl.outerHTML], { type: 'text/html' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'carta.html';
     document.body.appendChild(a); a.click(); a.remove();
