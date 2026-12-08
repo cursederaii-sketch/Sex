@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Para ti</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
+<style>
+  :root { --serif: "Fraunces", Georgia, serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #000; scroll-behavior: smooth; }
+  body { margin: 0; background: #000; color: #fff; font-family: var(--serif); font-weight: 300; overflow-x: hidden; }
+  #humo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; max-width: 34rem; margin: 0 auto; padding: 5rem 1.6rem 6rem; }
+
+  .saludo { font-size: 1.1rem; font-style: italic; margin: 0 0 3rem; opacity: .85; }
+  .parrafo { font-size: 1.3rem; line-height: 1.75; margin: 0 0 2.6rem; }
+  .cierre { font-size: 1.3rem; font-style: italic; margin: 3.5rem 0 0; text-align: right; line-height: 1.6; }
+
+  /* aparicion lenta al bajar */
+  .rev { opacity: 0; transform: translateY(18px); filter: blur(5px); transition: opacity 1.6s ease, transform 1.6s ease, filter 1.6s ease; }
+  .rev.vis { opacity: 1; transform: none; filter: none; }
+
+  /* iconos separadores */
+  .sep { display: flex; justify-content: center; margin: 0 0 2.6rem; }
+  .ico { width: 40px; height: 40px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255,255,255,.7)); animation: respira 3.4s ease-in-out infinite; }
+  .ico path, .ico circle { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.4s ease; }
+  .vis .ico path, .vis .ico circle { stroke-dashoffset: 0; }
+  .ico .rell { fill: #fff; stroke: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  @keyframes respira { 0%,100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.15); opacity: 1; } }
+
+  /* fotos repartidas */
+  .foto { margin: 0 0 2.8rem; width: 72%; }
+  .foto.izq { margin-right: auto; transform-origin: left center; }
+  .foto.der { margin-left: auto; }
+  .foto.cen { width: 100%; }
+  .foto.izq.vis { transform: rotate(-1.8deg); }
+  .foto.der.vis { transform: rotate(1.8deg); }
+  .marco { position: relative; display: grid; place-items: center; aspect-ratio: 3/4; border: 1px solid #fff; border-radius: 4px; overflow: hidden; cursor: pointer; animation: borde 3.8s ease-in-out infinite; }
+  .foto.cen .marco { aspect-ratio: 4/3; }
+  @keyframes borde { 0%,100% { box-shadow: 0 0 0 rgba(255,255,255,0); } 50% { box-shadow: 0 0 24px rgba(255,255,255,.5); } }
+  .marco .mas { font-size: 3rem; opacity: .55; }
+  .marco img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .marco input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .marco:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
+  figcaption { margin-top: .55rem; font-style: italic; font-size: 1.05rem; text-align: center; min-height: 1.6em; }
+  [contenteditable] { outline: none; }
+  [contenteditable]:focus { border-bottom: 1px solid #fff; }
+  [contenteditable]:empty::before { content: attr(data-ph); opacity: .4; }
+
+  .exp { position: relative; z-index: 1; text-align: center; padding: 0 1.6rem 5rem; }
+  .exp button { font: inherit; color: #fff; background: transparent; border: 1px solid #fff; border-radius: 999px; padding: .7rem 1.4rem; cursor: pointer; transition: background .25s, color .25s; }
+  .exp button:hover { background: #fff; color: #000; }
+  .exp button { margin: .4rem; }
+  .exp textarea { width: 100%; max-width: 34rem; background: #000; color: #fff; border: 1px solid #fff; border-radius: 6px; padding: .8rem; font: inherit; font-size: 1rem; margin-top: 1rem; }
+  .exp [hidden] { display: none; }
+  .parrafo { white-space: pre-line; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .rev { opacity: 1; transform: none; filter: none; } .ico path, .ico circle { stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<canvas id="humo" aria-hidden="true"></canvas>
+<main id="carta"></main>
+<div id="exportar" class="exp">
+  <button type="button" id="btnTxt">Pegar mi texto</button>
+  <div id="panelTxt" hidden>
+    <textarea id="txt" rows="10" placeholder="Pega aquí tu carta. Separa cada párrafo con una línea en blanco."></textarea>
+    <button type="button" id="btnAplicar">Aplicar</button>
+  </div>
+  <button type="button" id="btnExp">Guardar carta con las fotos</button>
+</div>
+<script type="application/json" id="datos">{}</script>
+
+<script>
+  /* ====== EDITA AQUÍ TU CARTA ======
+     p    = párrafo
+     foto = espacio de foto (lado: izq, der o cen) con su subtítulo
+     ico  = ícono separador: labios, llama, ojo, corazon, luna
+  ================================== */
+  var SALUDO = "Para ti, mi amor,";
+  var CIERRE = "Tuyo,<br>[tu nombre]";
+  var CARTA = [
+    { t: "p", x: "[Escribe aquí cómo empieza esto: lo que pienso de ti cuando no estás.]" },
+    { t: "foto", lado: "izq", sub: "" },
+    { t: "p", x: "[Escribe aquí lo que me gustaría que pasara cuando nos veamos.]" },
+    { t: "ico", n: "labios" },
+    { t: "p", x: "[Escribe aquí lo que más deseo de ti, con tus palabras.]" },
+    { t: "foto", lado: "der", sub: "" },
+    { t: "p", x: "[Escribe aquí esa fantasía que me da nervios y calor a la vez.]" },
+    { t: "ico", n: "llama" },
+    { t: "foto", lado: "cen", sub: "" },
+    { t: "p", x: "[Escribe aquí cómo termina la noche en mi cabeza.]" },
+    { t: "foto", lado: "izq", sub: "" },
+    { t: "ico", n: "ojo" },
+    { t: "p", x: "Ahora cuéntame tú las tuyas." }
+  ];
+  /* ================================= */
+
+  var ICONOS = {
+    labios: '<path pathLength="1" d="M8 32C16 22 26 20 32 26C38 20 48 22 56 32C48 44 38 48 32 48C26 48 16 44 8 32Z"/><path pathLength="1" d="M8 32C20 36 44 36 56 32"/>',
+    llama: '<path pathLength="1" d="M32 6C34 18 48 24 48 40A16 16 0 0 1 16 40C16 32 22 28 24 20C28 24 30 26 32 6Z"/><path pathLength="1" d="M32 56C26 56 24 50 28 44C30 48 34 46 34 40C40 46 38 56 32 56Z"/>',
+    ojo: '<path pathLength="1" d="M4 32C14 16 50 16 60 32C50 48 14 48 4 32Z"/><circle pathLength="1" cx="32" cy="32" r="8"/><circle class="rell" cx="32" cy="32" r="3"/>',
+    corazon: '<path pathLength="1" d="M32 54C8 38 8 18 22 14C28 13 32 18 32 20C32 18 36 13 42 14C56 18 56 38 32 54Z"/>',
+    luna: '<path pathLength="1" d="M44 8A24 24 0 1 0 56 40A20 20 0 0 1 44 8Z"/>'
+  };
+
+  var carta = document.getElementById('carta');
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  var DATOS = {}; try { DATOS = JSON.parse(document.getElementById('datos').textContent) || {}; } catch (er) { DATOS = {}; }
+  var NF = 0, FOTOS = {};
+  function ponerFoto(m, url) {
+    var old = m.querySelector('img'); if (old) old.remove();
+    var img = document.createElement('img'); img.alt = 'Foto nuestra'; img.src = url;
+    m.appendChild(img); m.querySelector('.mas').style.display = 'none';
+  }
+  function reducir(file, cb) {
+    var r = new FileReader();
+    r.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, 1100 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', 0.82));
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  }
+
+  carta.appendChild(el('p', 'saludo rev', SALUDO));
+  CARTA.forEach(function (b) {
+    if (b.t === 'p') { var p = el('p', 'parrafo rev'); p.textContent = b.x; carta.appendChild(p); }
+    else if (b.t === 'ico') { carta.appendChild(el('div', 'sep rev', '<svg class="ico" viewBox="0 0 64 64" aria-hidden="true">' + (ICONOS[b.n] || ICONOS.corazon) + '</svg>')); }
+    else if (b.t === 'foto') {
+      var fig = el('figure', 'foto rev ' + (b.lado || 'cen'));
+      var marco = el('label', 'marco', '<span class="mas">+</span><input type="file" accept="image/*">');
+      var n = NF++, g = DATOS[n] || {};
+      fig.dataset.n = n;
+      var cap = el('figcaption'); cap.contentEditable = 'true'; cap.spellcheck = false; cap.dataset.ph = 'Tu subtítulo';
+      cap.textContent = (g.sub != null) ? g.sub : (b.sub || '');
+      if (g.img) { FOTOS[n] = g.img; ponerFoto(marco, g.img); }
+      marco.querySelector('input').addEventListener('change', function (e) {
+        var f = e.target.files[0]; if (!f) return;
+        var m = e.target.parentNode, k = m.parentNode.dataset.n;
+        reducir(f, function (url) { FOTOS[k] = url; ponerFoto(m, url); });
+      });
+      fig.appendChild(marco); fig.appendChild(cap); carta.appendChild(fig);
+    }
+  });
+  var c = el('p', 'cierre rev', CIERRE); carta.appendChild(c);
+
+  function aplicarTextos(arr) {
+    var ps = document.querySelectorAll('.parrafo');
+    arr.forEach(function (t, i) {
+      if (ps[i]) { ps[i].textContent = t; }
+      else { var p = el('p', 'parrafo rev vis'); p.textContent = t; carta.insertBefore(p, document.querySelector('.cierre')); }
+    });
+    for (var i = arr.length; i < ps.length; i++) ps[i].remove();
+  }
+  if (Array.isArray(DATOS.p) && DATOS.p.length) aplicarTextos(DATOS.p);
+
+  document.getElementById('btnTxt').addEventListener('click', function () {
+    var pn = document.getElementById('panelTxt'); pn.hidden = !pn.hidden;
+  });
+  document.getElementById('btnAplicar').addEventListener('click', function () {
+    var arr = document.getElementById('txt').value.split(/\n\s*\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!arr.length) return;
+    aplicarTextos(arr);
+    document.getElementById('panelTxt').hidden = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* aparicion al bajar */
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } });
+  }, { threshold: 0.2 });
+  document.querySelectorAll('.rev').forEach(function (n) { io.observe(n); });
+
+  /* guardar copia con fotos incrustadas */
+  document.getElementById('btnExp').addEventListener('click', function () {
+    var d = { p: Array.prototype.map.call(document.querySelectorAll('.parrafo'), function (x) { return x.textContent; }) };
+    document.querySelectorAll('figure.foto').forEach(function (f) {
+      var k = f.dataset.n;
+      d[k] = { img: FOTOS[k] || null, sub: f.querySelector('figcaption').textContent };
+    });
+    var cl = document.documentElement.cloneNode(true);
+    cl.querySelector('#carta').innerHTML = '';
+    cl.querySelector('#datos').textContent = JSON.stringify(d).replace(/</g, '\\u003c');
+    var ex = cl.querySelector('#exportar'); ex.parentNode.removeChild(ex);
+    var blob = new Blob(['<!DOCTYPE html>\n' + cl.outerHTML], { type: 'text/html' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'carta.html';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  /* humo blanco */
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var cv = document.getElementById('humo'), cx = cv.getContext('2d'), ps = [], W, H;
+    function medir() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+    addEventListener('resize', medir); medir();
+    function nueva(a) { return { x: Math.random() * W, y: a ? Math.random() * H : H + 20, r: 1 + Math.random() * 2.4, v: .2 + Math.random() * .7, f: Math.random() * 6.28, a: .1 + Math.random() * .35 }; }
+    for (var k = 0; k < 55; k++) ps.push(nueva(true));
+    (function loop() {
+      cx.clearRect(0, 0, W, H);
+      ps.forEach(function (p, i) {
+        p.y -= p.v; p.f += .015; p.x += Math.sin(p.f) * .6;
+        var g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 6);
+        g.addColorStop(0, 'rgba(255,255,255,' + p.a + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, p.r * 6, 0, 6.283); cx.fill();
+        if (p.y < -30) ps[i] = nueva(false);
+      });
+      requestAnimationFrame(loop);
+    })();
+  }
+</script>
+</body>
+</html>
